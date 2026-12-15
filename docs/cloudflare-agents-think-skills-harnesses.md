@@ -395,12 +395,12 @@ export class MyAgent extends Think<Env> {
 
 ## 8. اجرا روی Workers Free: چه چیزی می‌شود و چه چیزی نه؟
 
-> **دامنهٔ این بخش:** منظور از «پلن رایگان» در اینجا **Workers Free** برای اجرای Workerهاست، نه فقط پلن Free وب‌سایت/DNS/Proxy. Workers Paid یک اشتراک جداگانه برای حساب است و حداقل **۵ دلار در ماه** هزینه دارد؛ داشتن پلن Pro یا Business برای Zone به‌تنهایی Workers Paid را فعال نمی‌کند. [جزئیات قیمت Workers](https://developers.cloudflare.com/workers/platform/pricing/)
+> **دامنهٔ این بخش:** این بخش فقط قابلیت‌ها و سقف‌های **Workers Free** را بررسی می‌کند. برنامهٔ پیشنهادی Free-only است: هیچ اشتراک پولی، ارتقای Workers یا fallback مبتنی بر پرداخت به‌عنوان فاز پیشنهاد نمی‌شود. قابلیت‌های خارج از Free فقط برای روشن‌کردن مرز دامنه ذکر شده‌اند.
 
 ### 8.1 جمع‌بندی کوتاه
 
 - **بله، Agents SDK و هستهٔ عامل را می‌توان در Free اجرا کرد.** Durable Objects (DO) روی Free در دسترس‌اند، مشروط به اینکه کلاس‌ها از backend نوع SQLite استفاده کنند. بنابراین عامل ساده با `Agent`، `AIChatAgent`، Think یا Pi که از DO + SQLite استفاده کند از نظر قابلیت پایه شدنی است؛ البته هارنس‌ها API/پایداری و نیازمندی‌های اختیاری متفاوت دارند.
-- **نه، Free به معنی «همهٔ قابلیت‌های Agents SDK رایگان و نامحدود» نیست.** Containers، Sandbox و Dynamic Workers (Worker Loader) به Workers Paid نیاز دارند. مرز اصلی Paid برای این اکوسیستم، اجرای پویای کد و CLIهای کانتینری است؛ خود Think/Pi/Skills/Browser لزوماً پولی نیستند، اما بعضی ابزارهای اختیاری‌شان به این سرویس‌ها وابسته‌اند.
+- **نه، Free به معنی «همهٔ قابلیت‌های Agents SDK رایگان و نامحدود» نیست.** Containers، Sandbox و Dynamic Workers (Worker Loader) در Workers Free در دسترس نیستند. اجرای پویای کد و CLIهای کانتینری در Cloudflare خارج از دامنهٔ این برنامه است؛ قابلیت‌های Think/Pi/Skills/Browser فقط در محدوده‌ای استفاده می‌شوند که به سرویس‌های Free متکی باشند.
 - سقف‌های Free عمدتاً **روزانه و account-wide** هستند. در بسیاری از خدمات، پس از رسیدن به سقف، درخواست‌های بعدی خطا می‌دهند تا quota ریست شود؛ این با «مصرف بیشتر و پرداخت خودکار» یکی نیست.
 
 ### 8.2 قابلیت‌ها و محدودیت‌های مرتبط با Agents
@@ -409,19 +409,19 @@ export class MyAgent extends Think<Env> {
 | --- | --- | --- | --- |
 | Agents SDK و Durable Objects | **بله** | Free فقط DOهای SQLite-backed می‌سازد؛ تا 100 کلاس DO، 100,000 درخواست DO در روز، 13,000 GB-s مدت اجرا در روز، 5 میلیون ردیف خوانده‌شده و 100,000 ردیف نوشته‌شده در روز، مجموعاً 5 GB ذخیره‌سازی Free؛ سقف SQLite هر DO در Free برابر 1 GB است. | `Agent`، `Think`، `AIChatAgent`، `PiHarness` و هارنس‌های DO-محور مثل OpenCode از نظر زیرساخت پایه ممکن‌اند؛ بار مصرفی با DOهای دیگر حساب مشترک است. |
 | Workers معمولی و مسیر API | **بله، با محدودیت** | 100,000 درخواست در روز برای حساب، 10 ms CPU برای هر Worker invocation، 50 subrequest خارجی برای هر invocation (تا 1,000 subrequest داخلی به سرویس‌های Cloudflare). | برای PoC، چت سبک و APIهای کم‌ترافیک مناسب است؛ scraping سنگین، پردازش CPUمحور یا turnهای دارای تعداد زیادی درخواست خارجی زود به سقف می‌رسند. CPU/درخواست DO جداست و پیش‌فرض DO آن 30 ثانیه است؛ این دو سقف را با هم اشتباه نگیرید. |
-| Workspace فایل‌ها در `@cloudflare/computer` | **بله** (filesystem) | Workspace خودش در SQLiteی DO نگهداری می‌شود. | Think/Pi می‌توانند فایل‌ها را `read/write/edit/grep` کنند و مهارت‌ها/منابع را بخوانند؛ نیاز نیست برای صرفاً داشتن فایل‌ها Container بگیرید. |
-| اجرای کد با Worker Loader / Dynamic Workers | **خیر** | Dynamic Workers فقط در Workers Paid موجودند. | روی Free در دسترس نیست: `WorkerJavaScriptBackend` و `exec` در Computer، اجرای script با `skills.runner()`, بخش code execution در Code Mode و Harness خودتغییردهنده. متن/دستورالعمل Skills همچنان قابل استفاده است، اما اسکریپت اجرایی را باید حذف/جایگزین کنید. |
-| Containers و Cloudflare Sandbox | **خیر** | مستندات Containers و Sandbox آنها را برای Workers Paid مشخص می‌کنند؛ مصرف Container علاوه بر Worker و DO، metering خودش را هم دارد. | `ContainerHarness` برای Claude Code/Codex و CLIهای لینوکسی روی Cloudflare Free اجرا نمی‌شوند. اجرای محلی برای توسعه ممکن است، اما Deploy با Cloudflare Containers به Paid نیاز دارد. |
-| Workers AI | **بله، با quota** | 10,000 Neurons در روز در Free؛ پس از quota عملیات رایگان ادامه پیدا نمی‌کند. بعضی مدل‌های frontier به billing پولی یا prepaid AI Gateway credits نیاز دارند. | مدل مناسب از کاتالوگ Free را انتخاب کنید، context/output را کوچک نگه دارید؛ اگر مدل پولی لازم است، هزینهٔ inference را جدا از هزینهٔ Workers حساب کنید. |
-| AI Gateway | **بله** | قابلیت‌های اصلی Gateway مثل analytics، caching و rate limiting رایگان‌اند؛ این به معنی رایگان بودن inference مدل‌های ثالث نیست. مدل بیرونی همچنان BYOK/حساب ارائه‌دهنده یا اعتبار Unified Billing می‌خواهد. | گزینهٔ خوب برای مشاهده و کنترل مصرف؛ برای «مدل رایگان» باید خود مدل و سهمیهٔ آن را جدا بررسی کنید. |
-| Agent Skills | **بله، فایل/متن** | `manifest`, Workspace و R2 قابل استفاده‌اند؛ R2 سهمیهٔ مستقل رایگان دارد. اجرای script با Worker Loader روی Free نیست. | برای Free، مهارت‌های دستورالعملی/منابعی انتخاب کنید؛ Skills را از `manifest` یا Workspace/R2 بخوانید و `run_skill_script` را فعال نکنید. |
-| R2 برای Skills/فایل‌های مشترک | **بله، با سهمیهٔ مستقل** | هر ماه 10 GB-month، یک میلیون Class A، 10 میلیون Class B؛ egress اینترنت رایگان. | برای یک کاتالوگ مهارت کوچک میان عامل‌ها، معمولاً از KV مناسب‌تر است؛ مصرف فراتر از سهمیه مشمول قیمت R2 می‌شود. |
-| Browser Run | **بله، محدود** | Free شامل 10 دقیقهٔ مرورگر در روز، 3 مرورگر هم‌زمان، ایجاد حداکثر یک Browser Session جدید هر 20 ثانیه؛ Quick Actions هم محدودند. | Quick Actions سبک برای screenshot/scrape قابل استفاده‌اند. اما Browser/CDP adapter عامل که کد مدل را در Dynamic Worker اجرا می‌کند، به Worker Loader و در نتیجه Workers Paid وابسته است. برای خواندن صفحات معمولی در Free، `fetch`/`web_fetch` ساده‌تر و کم‌مصرف‌تر است. |
-| Workflows و `ThinkWorkflow` | **بله، با quota** | 3,000 step در روز و 1 GB-month ذخیره‌سازی در Free؛ درخواست‌ها با سهمیهٔ Workers مشترک‌اند و retention پیش‌فرض Free کوتاه‌تر است. | orchestration سبک ممکن است؛ برای پردازش چندمرحله‌ای پرتعداد/پرنگهداری، Paid یا سرویس صف مناسب‌تر است. |
+| Workspace فایل‌ها در `@cloudflare/computer` | **بله** (filesystem) | Workspace خودش در SQLiteی DO نگهداری می‌شود. | Think/Pi می‌توانند فایل‌ها را `read/write/edit/grep` کنند و مهارت‌ها/منابع را بخوانند؛ برای صرفاً داشتن فایل‌ها Container لازم نیست. |
+| اجرای کد با Worker Loader / Dynamic Workers | **خیر** | روی Workers Free در دسترس نیست. | `WorkerJavaScriptBackend`، `exec` در Computer، اجرای script با `skills.runner()`, بخش code execution در Code Mode و Harness خودتغییردهنده داخل این استقرار اجرا نمی‌شوند. فایل‌ها و دستورالعمل Skills قابل استفاده‌اند؛ اجرای TypeScript تغییریافته در گزینهٔ D فقط به‌عنوان PoC ناهم‌زمان بررسی می‌شود، نه اجرای کد داخل Worker. |
+| Containers و Cloudflare Sandbox | **خیر** | روی Workers Free در دسترس نیستند؛ مصرف Container نیز سهمیه و محاسبهٔ جداگانه دارد. | `ContainerHarness` برای Claude Code/Codex و CLIهای لینوکسی در برنامهٔ استقرار Cloudflare Free نیست. اجرای محلی برای توسعه با اجرای مستقرشده در Cloudflare فرق دارد. |
+| Workers AI | **بله، با quota** | 10,000 Neurons در روز در Free؛ پس از رسیدن به quota، استفادهٔ رایگان ادامه پیدا نمی‌کند. بعضی مدل‌ها بیرون از سهمیهٔ Free هستند. | فقط مدلی را انتخاب کنید که در سهمیهٔ Free قابل‌استفاده باشد؛ مصرف neuron، context و output را پایش کنید. |
+| AI Gateway | **بله** | قابلیت‌های اصلی Gateway مثل analytics، caching و rate limiting رایگان‌اند؛ Gateway هزینهٔ inference مدل‌های ثالث را پوشش نمی‌دهد. | مدل بیرونی فقط وقتی وارد برنامه شود که سهمیهٔ رایگان آن جداگانه تأیید شده باشد؛ رایگان‌بودن Gateway را با رایگان‌بودن مدل یکی نگیرید. |
+| Agent Skills | **بله، فایل/متن** | `manifest`, Workspace و R2 قابل استفاده‌اند؛ R2 سهمیهٔ مستقل رایگان دارد. اجرای script با Worker Loader روی Free در دسترس نیست. | برای Free، مهارت‌های دستورالعملی/منابعی انتخاب کنید؛ Skills را از `manifest` یا Workspace/R2 بخوانید و `run_skill_script` را در Worker فعال نکنید. |
+| R2 برای Skills/فایل‌های مشترک | **بله، با سهمیهٔ مستقل** | هر ماه 10 GB-month، یک میلیون Class A، 10 میلیون Class B؛ egress اینترنت رایگان. | برای کاتالوگ کوچک مهارت مناسب است؛ مصرف را داخل سهمیه سقف‌بندی کنید و به ادامهٔ کار پس از quota متکی نباشید. |
+| Browser Run | **بله، محدود** | Free شامل 10 دقیقهٔ مرورگر در روز، 3 مرورگر هم‌زمان، ایجاد حداکثر یک Browser Session جدید هر 20 ثانیه؛ Quick Actions هم محدودند. | Quick Actions سبک برای screenshot/scrape قابل استفاده‌اند. Browser/CDP adapter عاملی که کد مدل را در Dynamic Worker اجرا می‌کند در Workers Free در دسترس نیست؛ برای خواندن صفحات معمولی، `fetch`/`web_fetch` ساده‌تر و کم‌مصرف‌تر است. |
+| Workflows و `ThinkWorkflow` | **بله، با quota** | 3,000 step در روز و 1 GB-month ذخیره‌سازی در Free؛ درخواست‌ها با سهمیهٔ Workers مشترک‌اند و retention پیش‌فرض Free کوتاه‌تر است. | orchestration سبک و کارهای پس‌زمینهٔ محدود به quota قابل استفاده‌اند. Long tasks باید سقف زمان/تعداد داشته باشند؛ پردازش پرتعداد یا طولانی‌تر از ظرفیت Free در برنامه نیست و fallback پرداختی ندارد. |
 | Workers Observability / traces | **بله، محدود** | Free حدود 0.5 GB ingestion در روز و retention هفت‌روزه دارد؛ با رسیدن به سقف، ingestion دادهٔ تازه متوقف می‌شود تا reset. | Tracing را روشن کنید ولی sampling و حجم payload را کنترل کنید؛ خروجی بزرگ model/tool لاگ نکنید. |
 | KV backend برای Durable Objects | **خیر** | Free فقط SQLite-backed DO را پشتیبانی می‌کند. | برای Agents SDK مشکلی نیست، چون الگوی جدید DOهای SQLite است؛ namespaceهای KV عادی هنوز Free هستند ولی سهمیهٔ خودشان را دارند. |
 
-> اعداد بالا براساس صفحات قیمت/محدودیت رسمی Cloudflare بررسی‌شده در **2026-12-15** هستند؛ حساب، محصول و سیاست مصرف هر سرویس جداگانه‌اند. به سقف Free که برسید، تجربه معمولاً «خطای سرویس تا reset» است، نه «ادامهٔ استفاده و صورتحساب خودکار».
+> اعداد بالا براساس صفحات قیمت/محدودیت رسمی Cloudflare بررسی‌شده در **2026-12-15** هستند؛ حساب، محصول و سیاست مصرف هر سرویس جداگانه‌اند. در این برنامه، برای هر quota سقف/هشدار می‌گذاریم و پس از رسیدن به آن کار را متوقف یا محدود می‌کنیم.
 
 ### 8.3 بهترین پیکربندی‌های پیشنهادی برای Free
 
@@ -438,7 +438,7 @@ export class MyAgent extends Think<Env> {
 #### گزینه B — عامل بادوام‌تر با quota رایگان
 
 - **Pi / `PiHarness` + Durable Object SQLite**؛ Pi در مستندات رسمی Cloudflare نقطهٔ شروع پیشنهادی است و turn نیمه‌تمام را بازیابی می‌کند.
-- **Workers AI مدل Free** یا مدل ثالث با BYOK (هزینهٔ inference نزد فروشنده جداست).
+- **Workers AI مدل Free**؛ مدل ثالث فقط اگر سهمیهٔ رایگانش جداگانه تأیید شده باشد.
 - فایل‌ها و مهارت‌ها در Workspace، R2 یا manifest؛ ابزارهای معمولی read/search/fetch؛ بدون `exec`, shell, Code Mode یا اجرای کد مدل.
 - استفاده از `WebSocket Hibernation API` و مهارت‌های idempotent کمک می‌کند مصرف DO و خطر تکرار اثر جانبی کم شود.
 
@@ -448,19 +448,24 @@ export class MyAgent extends Think<Env> {
 
 برای دریافت متن عادی از صفحه، از `fetch`/`web_fetch` با محدودیت تعداد URL و timeout استفاده کنید. اگر واقعاً مرورگر headless لازم است، Browser Run Quick Actions را فقط برای نمونه‌گیری‌های کوتاه (10 دقیقه/روز) در نظر بگیرید؛ از sessionهای بلند یا CDP automation حجیم روی Free پرهیز کنید. Browser agent کامل در SDK ممکن است Worker Loader بخواهد.
 
-#### گزینه D — اگر هدف اجرای Claude Code/Codex واقعی است
+#### گزینه D — اجرای ناهم‌زمان TypeScript با GitHub Actions (نامزد PoC، نه مسیر مصوب)
 
-**پلن Free مناسب این نیاز نیست.** کمترین مسیر Cloudflare-managed، Workers Paid (از 5 دلار ماهانه برای حساب) به‌علاوه Containers است؛ Docker/CLI و `ContainerHarness` هم وابستگی‌های خود را دارند و usage Container، DO، Worker و مدل/CLI می‌تواند هزینهٔ جداگانه ایجاد کند. برای PoC بدون هزینهٔ Cloudflare، CLI را محلی اجرا کنید و از Worker صرفاً به‌عنوان API/رابط سبک استفاده کنید؛ این جایگزین اجرای Container در Cloudflare نیست.
+- Agent یک revision را در branch یا repository جداگانه قرار می‌دهد و `workflow_dispatch` را برای همان ref فراخوانی می‌کند؛ workflow کد را در runner جداگانهٔ GitHub اجرا می‌کند، تست/محدودیت‌های لازم را اعمال می‌کند و نتیجه را با artifact یا callback برمی‌گرداند.
+- این گزینه برای اجرای پس‌زمینه‌ای که می‌تواند منتظر بماند مناسب‌تر از اجرای فوری در هر turn است؛ GitHub Actions جایگزین مستقیم Runtime یا Dynamic Workers نیست.
+- پیش از واردکردن آن به برنامه، visibility مخزن و سهمیهٔ runner را بررسی و یک PoC انتها‌به‌انتها اجرا کنید. اگر استفاده در سهمیهٔ موجود جا نشود، اجرای TypeScript خارج از دامنه می‌ماند؛ در این برنامه خرید/ارتقای پلن جایگزین نیست.
+- کد تولیدشده را در مخزن جدا، بدون secrets تولیدی و با حداقل مجوزهای `GITHUB_TOKEN` اجرا کنید؛ برای اجرای مؤثر روی محصول یا merge، بازبینی/تأیید انسانی بگذارید. جزئیات [workflow_dispatch](https://docs.github.com/actions/using-workflows/events-that-trigger-workflows)، [runnerها](https://docs.github.com/actions/using-jobs/choosing-the-runner-for-a-job) و [امنیت Actions](https://docs.github.com/actions/security-guides/security-hardening-for-github-actions) را پیش از اجرا بررسی کنید.
 
-### 8.4 مرزبندی «قابل استفاده» با «رایگان بودن همه‌چیز»
+**معیار پذیرش PoC:** اجرای branch ایزوله با وابستگی‌های pin‌شده، نبود دسترسی به secrets/دادهٔ تولید، دریافت نتیجه در Agent، و تأخیر/سهمیهٔ قابل‌قبول برای کار پس‌زمینه. تا پیش از موفقیت این آزمون، GitHub Actions فقط نامزد بررسی است، نه قابلیت تضمین‌شدهٔ محصول.
 
-1. **هارنس خود پولی نیست؛ زیرساختش تعیین‌کننده است.** Think/Pi/OpenCode می‌توانند از DO SQLite استفاده کنند و با Free سهمیه‌دار باشند؛ `ContainerHarness` و اجرای کدِ Dynamic Worker نه.
-2. **مدل، هزینه‌ای جدا از هارنس است.** Workers AI دارای quota رایگان محدود است؛ AI Gateway هستهٔ رایگان دارد ولی هزینهٔ مدل third-party را حذف نمی‌کند.
-3. **Skills بدون اجرا همچنان مفیدند.** `SKILL.md`، reference و catalog رایگانِ مبتنی بر Files/R2/manifest، بدون `run_skill_script`، قابل استفاده‌اند.
-4. **محدودیت روزانه را با هزینهٔ اضافه اشتباه نگیرید.** Free غالباً در quota روزانه fail-closed است؛ Paid با مصرف بالاتر می‌تواند overage داشته باشد. Workers Paid حداقل 5 دلار است، نه سقف قطعی هزینه؛ برای کنترل بودجه Spend Limits و usage alerts بگذارید.
+### 8.4 مرزبندی قابلیت Free و محدودیت‌های آن
+
+1. **محدودیت را زیرساخت تعیین می‌کند.** Think/Pi/OpenCode می‌توانند از DO SQLite در محدودهٔ quota استفاده کنند؛ `ContainerHarness` و اجرای کدِ Dynamic Worker جزو این برنامه نیستند.
+2. **مدل سهمیهٔ جدا دارد.** Workers AI در Free محدود است؛ AI Gateway به‌تنهایی inference مدل ثالث را رایگان نمی‌کند.
+3. **Skills بدون اجرای script همچنان مفیدند.** `SKILL.md`، reference و catalog مبتنی بر Files/R2/manifest، بدون `run_skill_script` در Worker، قابل استفاده‌اند.
+4. **به مصرف پس از quota اتکا نکنید.** Free ممکن است پس از رسیدن به محدودیت روزانه درخواست‌ها را تا reset متوقف کند؛ برای هر سرویس سقف، هشدار و رفتار توقف تعریف کنید.
 5. **در یک حساب چند Agent، سهمیهٔ حساب مشترک است.** برای تست/دموی شخصی، ترافیک روزانه، neurons، DO rows، browser time و log ingestion را جدا پایش کنید.
 
-### 8.5 منابع رسمی Free/Paid
+### 8.5 منابع رسمی سهمیه‌ها و محدودیت‌ها
 
 - [Workers Pricing](https://developers.cloudflare.com/workers/platform/pricing/) · [Workers Limits](https://developers.cloudflare.com/workers/platform/limits/)
 - [Durable Objects Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) · [Durable Objects Limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
@@ -469,4 +474,4 @@ export class MyAgent extends Think<Env> {
 - [Workers AI Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [AI Gateway Pricing](https://developers.cloudflare.com/ai-gateway/reference/pricing/)
 - [Browser Run Pricing](https://developers.cloudflare.com/browser-rendering/platform/pricing/) · [Browser Run Limits](https://developers.cloudflare.com/browser-rendering/limits)
 - [R2 Pricing](https://developers.cloudflare.com/r2/pricing/) · [Workflows Pricing](https://developers.cloudflare.com/workflows/reference/pricing/) · [Observability Pricing](https://developers.cloudflare.com/observability/pricing/)
-- [D1 Pricing](https://developers.cloudflare.com/d1/platform/pricing/) · [Spend Management](https://developers.cloudflare.com/billing/manage/spend-management/)
+- GitHub Actions: [workflow_dispatch](https://docs.github.com/actions/using-workflows/events-that-trigger-workflows) · [runnerها](https://docs.github.com/actions/using-jobs/choosing-the-runner-for-a-job) · [محدودیت‌ها و مصرف](https://docs.github.com/actions/reference/usage-limits-billing-and-administration) · [امنیت](https://docs.github.com/actions/security-guides/security-hardening-for-github-actions)
